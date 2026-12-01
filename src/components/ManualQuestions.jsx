@@ -1,6 +1,7 @@
 import { formatManualSource, questionSources } from '../lib/manuals'
 import Icon from './Icon'
 
+const checkStatus = { confirmed: '확인됨', uncertain: '불확실' }
 const priorities = { 1: '위험 조건 확인', 2: '필수 정보', 3: '주증상 핵심 질문', 4: '추가 확인' }
 function Citation({ source }) {
   return (
@@ -25,13 +26,14 @@ export default function ManualQuestions({ result }) {
         </span>
       </div>
       <div className="questions-body">
-        {result.question_source === 'rule' && (
+        {['rule', 'symptom'].includes(result.question_source) && (
           <p className="manual-note intro-status">
             {[
               ['location', '위치'],
               ['callback', '회신번호'],
+              ...(result.question_source === 'symptom' ? [['consciousness', '의식'], ['breathing', '호흡']] : []),
             ]
-              .map(([key, label]) => `${label} ${result.state?.fields?.[key]?.status === 'confirmed' ? '확인됨' : '미확인'}`)
+              .map(([key, label]) => `${label} ${checkStatus[result.state?.fields?.[key]?.status] || '미확인'}`)
               .join(' · ')}
           </p>
         )}
@@ -60,13 +62,17 @@ export default function ManualQuestions({ result }) {
                 <div>
                   <span className="manual-priority">
                     {priorities[question.priority]} · {question.related_symptom}
-                    {question.selection_origin !== 'llm_rewrite' &&
+                    {question.selection_origin !== 'llm_rewrite' && question.source.document_id !== 'symptom_sheet' &&
                       (question.source_excerpt === question.question ? ' · 원문 질문' : ' · 매뉴얼 기반 질문')}
                   </span>
                   <p>{question.question}</p>
-                  {questionSources(question).map((source) => (
-                    <Citation key={`${source.document_id}:${source.pdf_page}`} source={source} />
-                  ))}
+                  {question.source.document_id === 'symptom_sheet' ? (
+                    <div className="manual-citation"><span>{question.reason}</span></div>
+                  ) : (
+                    questionSources(question).map((source) => (
+                      <Citation key={`${source.document_id}:${source.pdf_page}`} source={source} />
+                    ))
+                  )}
                 </div>
               </li>
             ))}
