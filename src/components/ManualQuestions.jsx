@@ -25,6 +25,16 @@ export default function ManualQuestions({ result }) {
         </span>
       </div>
       <div className="questions-body">
+        {result.question_source === 'rule' && (
+          <p className="manual-note intro-status">
+            {[
+              ['location', '위치'],
+              ['callback', '회신번호'],
+            ]
+              .map(([key, label]) => `${label} ${result.state?.fields?.[key]?.status === 'confirmed' ? '확인됨' : '미확인'}`)
+              .join(' · ')}
+          </p>
+        )}
         {result.using_previous_llm_questions && (
           <p className="manual-note">
             이전 발화의 LLM 질문 중 현재도 미확인인 항목을 표시합니다. 최신 대화를 반영하고 있습니다.
