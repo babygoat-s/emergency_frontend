@@ -12,7 +12,6 @@ import { loadOperatorVoice, removeOperatorVoice } from './lib/operator-voice-sto
 import ThemeSwitch from './components/ThemeSwitch'
 import './App.css'
 
-const languageNames = { ko: '한국어', en: '영어', ja: '일본어', auto: '자동 감지' }
 async function readConnection(signal) {
   const [health, settings] = await Promise.allSettled([getHealth(signal), getConfig(signal)])
   return { health, settings, signal }
@@ -38,7 +37,7 @@ function App({ onSignOut, operatorVoiceScope = 'local' } = {}) {
   const [config, setConfig] = useState(DEFAULT_CONFIG)
   const [connection, setConnection] = useState('checking')
   const [mode, setMode] = useState('upload')
-  const [language, setLanguage] = useState('ko')
+  const language = 'ko'
   const [file, setFile] = useState(null)
   const [recordingSource, setRecordingSource] = useState('microphone')
   const [audioUrl, setAudioUrl] = useState('')
@@ -345,15 +344,10 @@ function App({ onSignOut, operatorVoiceScope = 'local' } = {}) {
             </span>
           </div>
           <nav className="primary-nav">
-            <span className="nav-label">워크스페이스</span>
             <a className="nav-item selected" href="#main-content" aria-current="page">
               <Icon name="home" />
               <span>신고 분석</span>
               <span className="nav-selected-dot" />
-            </a>
-            <a className="nav-item" href="#classification-guide">
-              <Icon name="book" />
-              <span>분류 기준 안내</span>
             </a>
             <button className="nav-item" onClick={openGuide}>
               <Icon name="help" />
@@ -367,11 +361,6 @@ function App({ onSignOut, operatorVoiceScope = 'local' } = {}) {
         </aside>
         <div className="workspace-shell">
           <header className="app-header">
-            <div className="breadcrumb">
-              <BrandLogo />
-              <Icon name="chevron" size={12} />
-              <strong>신고 분석</strong>
-            </div>
             <div className={`connection-status ${connection}`}>
               <span className="status-dot" />
               <span role="status">
@@ -450,21 +439,6 @@ function App({ onSignOut, operatorVoiceScope = 'local' } = {}) {
                     실시간 녹음
                   </button>
                 </div>
-                <label className="language-select">
-                  <Icon name="globe" size={14} />
-                  <span className="sr-only">분석 언어</span>
-                  <select
-                    value={language}
-                    disabled={busy}
-                    onChange={(event) => setLanguage(event.target.value)}
-                  >
-                    {config.languages.map((value) => (
-                      <option key={value} value={value}>
-                        {languageNames[value] || value}
-                      </option>
-                    ))}
-                  </select>
-                </label>
               </div>
               {mode === 'upload' ? (
                 <>
