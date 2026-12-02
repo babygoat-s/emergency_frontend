@@ -79,7 +79,8 @@ export async function analyzeText(text, signal, useLlm = false) {
   })
   const rag = await request('/rag/recommend', { method: 'POST', signal, timeout: 45000,
     headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversation, use_llm: useLlm }) })
-  const completed = rag.status !== 'index_unavailable' && (!useLlm || rag.llm_status === 'completed')
+  const completed = rag.advice_status === 'completed' ||
+    (rag.status !== 'index_unavailable' && (!useLlm || rag.llm_status === 'completed'))
   return { status: completed ? 'completed' : 'unavailable', rag,
     transcript: { text, provider: 'text', segments: [] }, symptoms: [], analysis: null,
     local_questions: rag.questions.map((q) => ({ question: q.question, purpose: q.reason })),

@@ -144,3 +144,29 @@ test('time formatting handles missing, fractional, and invalid metadata', () => 
   assert.equal(formatTime(Infinity), '00:00')
   assert.equal(formatTime(-3), '00:00')
 })
+
+
+test('late analysis retains speaker assignments for unchanged transcript segments', () => {
+  const first = { start: 0, end: 2, text: '첫 발화', speaker: 'caller', speaker_id: 'speaker_1' }
+  const resolved = {
+    ...payload('첫 발화'),
+    transcript: { text: '첫 발화', segments: [first], revision: 0, diarization_available: true },
+    speakers: { available: true, processed_until: 2 },
+  }
+  const state = mergeStreamEvent(EMPTY_STREAM, { type: 'update', stage: 'transcript', sequence: 1, data: resolved })
+  const stale = {
+    ...payload('첫 발화 다음 발화'),
+    transcript: { text: '첫 발화 다음 발화', revision: 0, segments: [
+      { ...first, speaker: 'unknown', speaker_id: null },
+      { start: 2, end: 3, text: '다음 발화', speaker: 'unknown', speaker_id: null },
+    ] },
+    speakers: { available: false, processed_until: 0 },
+  }
+  const merged = mergeStreamEvent(state, { type: 'update', stage: 'symptoms', sequence: 2, data: stale })
+  assert.equal(merged.data.speakers.processed_until, 2)
+  assert.equal(merged.data.transcript.segments[0].speaker, 'caller')
+  assert.equal(merged.data.transcript.segments[1].speaker, 'unknown')
+  stale.transcript.revision = 1
+  const revised = mergeStreamEvent(merged, { type: 'update', stage: 'audio', sequence: 3, data: stale })
+  assert.equal(revised.data.transcript.segments[0].speaker, 'unknown')
+})

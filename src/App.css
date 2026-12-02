@@ -14,34 +14,34 @@
   flex-direction: column;
 }
 .brand {
-  display: flex;
+  display: inline-flex;
+  align-self: flex-start;
   align-items: center;
-  gap: 10px;
   padding: 0 8px;
-  font-size: 15px;
-  font-weight: 650;
-  letter-spacing: -0.3px;
 }
-.brand-mark {
-  width: 35px;
-  height: 35px;
-  display: grid;
-  place-items: center;
-  background: var(--danger-soft);
-  border: 1px solid var(--danger-border);
-  color: var(--danger);
-  border-radius: 6px;
-  font-size: 15px;
-  font-weight: 750;
-  letter-spacing: -0.8px;
-}
-.brand small {
+.brand-logo {
   display: block;
-  font-size: 12px;
-  color: var(--subtle);
-  font-weight: 500;
-  letter-spacing: 1.1px;
-  margin-top: 5px;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+  width: 142px;
+  aspect-ratio: 1160 / 350;
+  border-radius: 6px;
+}
+/* Frame the mark inside the supplied PNG's transparent canvas. */
+.brand-logo img {
+  position: absolute;
+  width: 144.14%;
+  max-width: none;
+  height: auto;
+  left: -22.76%;
+  top: -84.29%;
+}
+.signin-panel .brand-logo {
+  width: 172px;
+}
+.breadcrumb .brand-logo {
+  width: 72px;
 }
 .workspace-label {
   display: flex;
@@ -186,9 +186,6 @@
 .breadcrumb strong {
   color: var(--text-2);
   font-weight: 450;
-}
-.breadcrumb > svg:first-child {
-  color: var(--muted);
 }
 .connection-status {
   display: flex;
@@ -1078,124 +1075,51 @@
 .questions-body {
   padding: 15px 16px;
 }
-.question-list {
-  list-style: none;
-  padding: 0;
+.advice-list {
+  display: grid;
+  gap: 12px;
   margin: 0;
-  display: grid;
-  gap: 0;
+  padding: 0;
+  list-style: none;
 }
-.question-list li {
+.advice-list > li {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.advice-heading {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  border-top: 1px solid var(--border);
-  padding: 14px 0;
-  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
 }
-.question-list li:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-.question-list li:last-child {
-  padding-bottom: 0;
-}
-.question-list li > div {
-  min-width: 0;
-  flex: 1;
-}
-.question-number {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 23px;
-  height: 23px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface-3);
-  color: var(--text-2);
-  font-size: 12px;
-  border-radius: 4px;
-  font-variant-numeric: tabular-nums;
-}
-.question-list p {
-  color: var(--text-2);
-  font-size: 14px;
-  line-height: 1.9;
-}
-.question-reason,
-.question-list li > div > span:not(.manual-priority) {
-  display: block;
-  margin-top: 5px;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.8;
-}
-.manual-priority {
-  display: block;
-  margin-bottom: 5px;
-  color: var(--text-2);
-  font-size: 12px;
-}
-.manual-message {
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.9;
-  margin-bottom: 14px;
-}
-.manual-safety-alert {
-  color: var(--danger);
-  background: var(--danger-soft);
-  border: 1px solid var(--danger-border);
-  padding: 10px;
-  border-radius: 4px;
-  font-size: 13px;
-  line-height: 1.85;
-  margin-bottom: 15px;
-}
-.manual-citation {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  margin-top: 7px;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.8;
+.advice-heading > p {
+  margin: 0;
+  font-size: 0.97rem;
+  font-weight: 650;
+  line-height: 1.55;
   overflow-wrap: anywhere;
 }
-.manual-details {
-  border-top: 1px solid var(--border);
-  padding-top: 12px;
-  margin-top: 14px;
-  font-size: 13px;
-  line-height: 1.9;
-}
-.manual-details summary {
-  cursor: pointer;
-  color: var(--text-2);
-  font-size: 13px;
-}
-.manual-details summary::marker {
-  color: var(--subtle);
-}
-.manual-reference {
-  margin-top: 14px;
-  color: var(--text-2);
-}
-.manual-reference strong {
-  font-size: 13px;
+.advice-suspected-symptom {
+  padding: 1px 7px;
+  border: 1px solid var(--warn-border);
+  border-radius: 6px;
+  background: var(--warn-soft);
   color: var(--warn);
-  font-weight: 550;
+  font-size: 0.75rem;
+  line-height: 1.5;
 }
-.manual-questions blockquote {
-  white-space: pre-wrap;
+.advice-examples {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding-inline-start: 1.1em;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
   overflow-wrap: anywhere;
-  padding-left: 10px;
-  margin: 10px 0;
-  border-left: 2px solid var(--border-strong);
-  font-size: 13px;
-  line-height: 1.9;
-  color: var(--text-2);
 }
+
 .status-confirmed {
   color: var(--success);
 }
@@ -1204,12 +1128,6 @@
 }
 .status-uncertain {
   color: var(--warn);
-}
-.manual-note {
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.9;
-  margin-top: 13px;
 }
 .inline-note,
 .previous-result-note {
@@ -1615,10 +1533,6 @@
   max-width: 260px;
   font-size: 14px;
 }
-.manual-safety-alert {
-  border-radius: 8px;
-  font-size: 15px;
-}
 @media (min-width: 1700px) {
   .main-content {
     padding: 36px 42px 24px;
@@ -1642,12 +1556,7 @@
     padding-inline: 24px;
   }
   .brand {
-    font-size: 14px;
-    gap: 7px;
     padding-inline: 3px;
-  }
-  .brand small {
-    font-size: 12px;
   }
   .input-card {
     display: block;
@@ -1678,10 +1587,9 @@
   }
   .brand {
     padding: 0;
-    justify-content: center;
+    align-self: center;
   }
-  .brand > span:last-child,
-.workspace-label,
+  .workspace-label,
 .nav-label,
 .nav-item > span,
 .sidebar-workflow,
@@ -1695,10 +1603,13 @@
     justify-content: center;
     padding: 10px;
   }
-  .brand-mark {
-    width: 32px;
-    height: 32px;
-    font-size: 14px;
+  .brand .brand-logo {
+    width: 35px;
+    aspect-ratio: 1;
+  }
+  .brand .brand-logo img {
+    width: 477.71%;
+    left: -75.43%;
   }
   .page-heading h1 {
     font-size: 23px;
@@ -1767,8 +1678,7 @@
     gap: 7px;
     font-size: 13px;
   }
-  .breadcrumb > span,
-.breadcrumb > svg:nth-of-type(2) {
+  .breadcrumb > svg {
     display: none;
   }
   .connection-status {
@@ -1947,12 +1857,6 @@
   .symptom-section,
 .questions-body {
     padding: 14px;
-  }
-  .question-list p {
-    font-size: 14px;
-  }
-  .manual-citation {
-    font-size: 12px;
   }
   .support-column {
     grid-template-columns: minmax(0, 1fr);

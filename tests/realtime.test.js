@@ -4,7 +4,7 @@ import { startRealtime } from '../src/audio/realtime.js'
 import { validateOperatorVoiceSample } from '../src/audio/realtime-socket.js'
 import { setAuthToken } from '../src/api/session.js'
 
-function setup(t, { permission, onSend, displayPermission, sampleError } = {}) {
+function setup(t, { permission, onSend, displayPermission, sampleError, loadWorklet } = {}) {
   const state = { messages: [], errors: [], events: [], stoppedTracks: 0, closedContexts: 0 }
   class Socket {
     static OPEN = 1
@@ -44,7 +44,7 @@ function setup(t, { permission, onSend, displayPermission, sampleError } = {}) {
     sampleRate = 16000
     state = 'running'
     destination = {}
-    audioWorklet = { addModule: async () => {} }
+    audioWorklet = { addModule: loadWorklet || (async () => {}) }
     resume() { return Promise.resolve() }
     close() { this.state = 'closed'; state.closedContexts++; return Promise.resolve() }
     createMediaStreamSource() { return { connect() {}, disconnect() {} } }
@@ -93,6 +93,20 @@ test('realtime handshake, final PCM flush, finish event, and audio cleanup follo
   assert.equal(state.closedContexts, 1)
   assert.equal(state.socket.readyState, 3)
   assert.deepEqual(state.errors, [])
+})
+
+test('the WebSocket handshake starts while the audio worklet loads', async (t) => {
+  let finishWorklet
+  const worklet = new Promise((resolve) => { finishWorklet = resolve })
+  const { state } = setup(t, { loadWorklet: () => worklet })
+  const pending = startRealtime({
+    onEvent() {}, onError() {}, onLevel() {},
+  })
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(JSON.parse(state.messages[0]).type, 'start')
+  assert.equal(state.node, undefined)
+  finishWorklet()
+  await (await pending).stop()
 })
 
 test('WebSocket authentication sends the token only in the handshake', async (t) => {

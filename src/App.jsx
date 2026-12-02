@@ -4,6 +4,7 @@ import { startRealtime } from './audio/realtime'
 import { EMPTY_STREAM, formatTime, mergeStreamEvent, validateFile } from './lib/results'
 import { RESEARCH_NOTICE } from './lib/manuals'
 import Icon from './components/Icon'
+import BrandLogo from './components/BrandLogo'
 import Results from './components/Results'
 import AudioPlayer from './components/AudioPlayer'
 import OperatorVoiceDialog from './components/OperatorVoiceDialog'
@@ -246,7 +247,9 @@ function App({ onSignOut, operatorVoiceScope = 'local' } = {}) {
           setDuration((blob.size - 44) / 32000)
         },
         onSourceEnded: () => {
-          if (operationRef.current === current) setOperation('finishing')
+          if (operationRef.current !== current) return
+          current.stopping = true
+          setOperation('finishing')
         },
         signal: controller.signal,
         onLevel: (value) => {
@@ -256,7 +259,10 @@ function App({ onSignOut, operatorVoiceScope = 'local' } = {}) {
           if (operationRef.current !== current) return
           if (event.type === 'reviewing') setReviewingAudio(true)
           if (event.type === 'update') setReviewingAudio(false)
-          if (event.type === 'update') setStreamState((previous) => mergeStreamEvent(previous, event))
+          if (event.type === 'update') {
+            const keepAdvice = current.stopping
+            setStreamState((previous) => mergeStreamEvent(previous, event, keepAdvice))
+          }
           if (event.type === 'finished') {
             operationRef.current = null
             setOperation('idle')
@@ -327,11 +333,8 @@ function App({ onSignOut, operatorVoiceScope = 'local' } = {}) {
       </a>
       <div className="app-shell">
         <aside className="sidebar" aria-label="주 메뉴">
-          <a className="brand" href="#main-content" aria-label="119 신고접수 지원 홈">
-            <span className="brand-mark">119</span>
-            <span>
-              신고접수 지원<small>OPERATIONS WORKSPACE</small>
-            </span>
+          <a className="brand" href="#main-content" aria-label="일링구 홈">
+            <BrandLogo decorative />
           </a>
           <div className="workspace-label">
             <span className="workspace-avatar">
@@ -365,8 +368,7 @@ function App({ onSignOut, operatorVoiceScope = 'local' } = {}) {
         <div className="workspace-shell">
           <header className="app-header">
             <div className="breadcrumb">
-              <Icon name="headphones" size={16} />
-              <span>119 상황관리</span>
+              <BrandLogo />
               <Icon name="chevron" size={12} />
               <strong>신고 분석</strong>
             </div>
@@ -729,7 +731,7 @@ function App({ onSignOut, operatorVoiceScope = 'local' } = {}) {
                   <div>
                     <span>03</span>
                     <p>
-                      <strong>후속 질문 검토</strong>추천 질문과 매뉴얼 근거를 확인합니다.
+                      <strong>상담 조언 확인</strong>지금 확인할 내용과 예시 질문을 확인합니다.
                     </p>
                   </div>
                 </div>

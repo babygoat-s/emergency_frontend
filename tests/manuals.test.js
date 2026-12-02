@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
-import { formatManualSource, isResearchNotice, questionSources, RESEARCH_NOTICE } from '../src/lib/manuals.js'
-import { EMPTY_STREAM, mergeStreamEvent, selectManualResult } from '../src/lib/results.js'
+import { isResearchNotice, RESEARCH_NOTICE } from '../src/lib/manuals.js'
+import { EMPTY_STREAM, mergeStreamEvent, selectAdviceResult } from '../src/lib/results.js'
 
 let server, Results, App, config
 before(async () => {
@@ -21,33 +21,32 @@ const source = {
   question_id: 'PRIVATE_QUESTION_ID', original_question_id: '99',
 }
 
-test('deferred AI hides summary while preserving symptoms and grounded questions', () => {
+test('disabled AI preserves detected symptoms and omits old question recommendations', () => {
   const html = renderToStaticMarkup(createElement(Results, {
     llmEnabled: false, operation: 'idle', streamState: EMPTY_STREAM,
     result: { status: 'completed', transcript: { text: '팔이 마비됐어요', provider: 'local' },
       symptoms: [{ code: 'general_weakness', label: '전신쇠약', score: 0.6 }],
-      rag: { questions: [{ question: '환자분의 얼굴이나 팔·다리에 마비가 있나요?', source,
-        field: 'paralysis', priority: 1, related_symptom: '뇌졸중', supporting_sources: [] }],
-      state: { fields: {} }, safety_alerts: [], classification_references: [], instruction_references: [] },
+      rag: { advice_status: 'disabled', advice: [], questions: [
+        { question: '이전 후속 질문', source },
+      ], state: { fields: {} }, safety_alerts: [] },
       warnings: [] },
   }))
-  assert.doesNotMatch(html, /상담 요약|긴급도|요약 대기|상담 정보 확인 상태|원문 조건/)
+  assert.doesNotMatch(html, /상담 요약|긴급도|이전 후속 질문/)
   assert.match(html, /전신쇠약/)
-  assert.match(html, /얼굴이나 팔·다리에 마비/)
+  assert.match(html, /AI 조언이 꺼져 있습니다/)
 })
 
-test('source labels use SOP printed pages and manual physical PDF pages', () => {
-  assert.equal(formatManualSource(source), '119구급상황관리센터 상담 매뉴얼 · PDF 13쪽')
-  assert.equal(formatManualSource({ ...source, document_id: 'sop501', pdf_page: 2, printed_page: '128' }),
-    '재난현장 표준작전 절차 SOP 501 · 128쪽')
-  assert.equal(formatManualSource({ ...source, document_id: 'sop501', printed_page: null }),
-    '재난현장 표준작전 절차 SOP 501 · PDF 13쪽')
-  assert.equal(questionSources({ source, supporting_sources: [source] }).length, 1)
-})
-
-test('text RAG results show summary without clinical analysis and no PDF links or question IDs', () => {
+test('text results group up to two examples under each advice item and hide citations', () => {
   const rag = {
     summary: '환자가 두통과 구토를 호소합니다.', summary_provider: 'llm',
+    advice_status: 'completed',
+    advice: [
+      { field: 'location', text: '환자의 정확한 위치를 확인하세요.',
+        examples: ['환자는 지금 어디에 계신가요?', '주소가 어떻게 되나요?', '세 번째 예시'] },
+      { field: 'symptom_presence:laceration', text: '찢어진 상처가 있는지 확인하세요.',
+        examples: [], suspected_symptom: '열상' },
+      { field: 'age', text: '세 번째 조언', examples: [] },
+    ],
     questions: [{
       question: '두통이 있는 환자분은 지금 의식이 또렷한가요?',
       reason: '현재 의식 상태가 확인되지 않았습니다.',
@@ -69,10 +68,38 @@ test('text RAG results show summary without clinical analysis and no PDF links o
   assert.match(html, /환자가 두통과 구토를 호소합니다./)
   assert.doesNotMatch(html, /현재 의식 상태가 확인되지 않았습니다./)
   assert.doesNotMatch(html, /긴급도|LLM 검토 제안|상담 정보 확인 상태|원문 조건/)
-  assert.match(html, /119구급상황관리센터 상담 매뉴얼 · PDF 13쪽/)
+  assert.match(html, /환자의 정확한 위치를 확인하세요.<\/p><\/div><ul class="advice-examples"/)
+  assert.match(html, /환자는 지금 어디에 계신가요/)
+  assert.match(html, /주소가 어떻게 되나요/)
+  assert.match(html, /찢어진 상처가 있는지 확인하세요.<\/p><span class="advice-suspected-symptom">의심 증상: 열상<\/span><\/div><\/li>/)
+  assert.equal((html.match(/의심 증상:/g) || []).length, 1)
+  assert.doesNotMatch(html, /119구급상황관리센터 상담 매뉴얼|PDF 13쪽|세 번째 예시|세 번째 조언/)
   assert.doesNotMatch(html, /href=|<iframe|<embed|<object|PRIVATE_QUESTION_ID|질문 ID|원문 번호|\.pdf/)
   assert.doesNotMatch(html, /오래된 첨부 매뉴얼|의료 전문가 검증 전/)
   assert.match(html, /화자 분류를 확인해 주세요./)
+})
+
+test('immediate review does not display manual warning text in the advice panel', () => {
+  const html = renderToStaticMarkup(createElement(Results, {
+    streamState: EMPTY_STREAM,
+    operation: 'idle',
+    result: {
+      transcript: { text: '환자 신고', provider: 'text' },
+      rag: {
+        advice_status: 'completed',
+        advice: [{ field: 'location', text: '환자의 위치를 확인하세요.', examples: [] }],
+        requires_immediate_operator_review: true,
+        message: '즉시 상담원 확인이 필요한 원문 위험 조건입니다.',
+        safety_alerts: [
+          { text: '심정지/호흡정지로 간주한다.', source },
+          { text: '수보 후 즉시 시작하는 것을 원칙으로 함', source },
+        ],
+      },
+    },
+  }))
+
+  assert.match(html, /환자의 위치를 확인하세요/)
+  assert.doesNotMatch(html, /원문 위험 조건|심정지\/호흡정지|수보 후 즉시/)
 })
 
 test('old manual notice occurs once at the bottom of the full page', () => {
@@ -108,6 +135,25 @@ test('raw utterances never substitute for an LLM summary when the model is unava
   assert.equal(isResearchNotice('화자 모델 미연결'), false)
 })
 
+test('unavailable advice uses the same placement as the empty symptom card', () => {
+  const html = renderToStaticMarkup(createElement(Results, {
+    result: {
+      rag: { advice_status: 'unavailable', advice: [] },
+      transcript: { text: '신고 대화', provider: 'text' },
+    },
+    streamState: EMPTY_STREAM, operation: 'idle',
+  }))
+  assert.match(html, /class="symptom-section"><div class="empty-insight" role="status">[^]*?<p>조언을 불러오지 못했습니다./)
+})
+
+test('pending advice uses the same placement as the empty symptom card', () => {
+  const html = renderToStaticMarkup(createElement(Results, {
+    result: { transcript: { text: '신고 대화', provider: 'text' }, rag: { advice: [] } },
+    streamState: EMPTY_STREAM, operation: 'idle',
+  }))
+  assert.match(html, /class="symptom-section"><div class="empty-insight" role="status">[^]*?<p>상담 조언이 준비되면 여기에 표시됩니다./)
+})
+
 test('late RAG summaries cannot replace a newer conversation summary', () => {
   const data = (summary) => ({
     transcript: { text: summary }, rag: { summary, summary_provider: 'llm' },
@@ -136,60 +182,59 @@ test('a temporary LLM failure retains the last summary without replacing it with
   assert.equal(state.processingLagSeconds, 3)
 })
 
-test('a delayed LLM result updates its summary cursor while keeping the newest transcript and manual state', () => {
-  const question = { field: 'breathing', source, question: '숨을 쉽니까?' }
-  const current = {
-    questions: [question], summary: null, summary_provider: 'pending', state: { fields: {} },
-  }
+test('late completed advice keeps the latest transcript and independent summary cursor', () => {
+  const current = { advice_status: 'pending', advice: [], state: { fields: {} } }
   let state = mergeStreamEvent(EMPTY_STREAM, {
     type: 'update', stage: 'audio', sequence: 3,
     data: { transcript: { text: '최신 발화' }, rag: current },
   })
-  const detailed = { ...question, question: '두통이 있는 환자분의 현재 호흡을 확인하겠습니다. 숨을 정상적으로 쉬고 있나요?',
-    selection_origin: 'llm_rewrite' }
+  const advice = { field: 'location', text: '환자의 위치 확인', examples: [] }
   state = mergeStreamEvent(state, {
     type: 'update', stage: 'analysis', sequence: 2, data: {
       transcript: { text: '이전 발화' },
-      rag: {
-        questions: [detailed], state: { fields: {} }, summary: '완성된 LLM 요약',
-        summary_provider: 'llm',
-      },
+      rag: { advice_status: 'completed', advice: [advice],
+        summary: '완성된 LLM 요약', summary_provider: 'llm' },
     },
   })
   assert.equal(state.data.transcript.text, '최신 발화')
   assert.equal(state.data.rag, current)
   assert.equal(state.lastSummary.text, '완성된 LLM 요약')
-  const visible = selectManualResult(null, state)
-  assert.equal(visible.questions[0], detailed)
-  assert.equal(visible.using_previous_llm_questions, true)
+  assert.deepEqual(selectAdviceResult(null, state).advice, [advice])
 })
 
-test('previous LLM questions are not reused after a confirmed state change or immediate safety alert', () => {
-  const question = { field: 'breathing', source, question: '현재 호흡 확인', selection_origin: 'llm_rewrite' }
-  const current = {
-    questions: [question], state: { fields: { breathing: { status: 'confirmed', value: 'absent' } } },
-  }
-  const state = { ...EMPTY_STREAM, ragSequence: 3, data: { rag: current }, lastManual: {
-    sequence: 2, result: { questions: [question], state: {
-      fields: { breathing: { status: 'confirmed', value: 'normal' } },
-    } },
+test('final transcript revisions keep the last example visible until summary arrives', () => {
+  const advice = { field: 'location', text: '위치 확인', examples: ['지금 어디에 계신가요?'] }
+  let state = mergeStreamEvent(EMPTY_STREAM, {
+    type: 'update', stage: 'analysis', sequence: 1,
+    data: { transcript: { text: '신고', revision: 0 }, rag: { advice_status: 'completed', advice: [advice] } },
+  })
+  state = mergeStreamEvent(state, {
+    type: 'update', stage: 'audio', sequence: 2,
+    data: { transcript: { text: '다시 인식된 신고', revision: 1 } },
+  }, true)
+  assert.deepEqual(selectAdviceResult(null, state, true).advice, [advice])
+  state = mergeStreamEvent(state, {
+    type: 'update', stage: 'analysis', sequence: 2,
+    data: { transcript: { text: '다시 인식된 신고', revision: 1 },
+      rag: { advice_status: 'completed', advice: [advice], summary: '최종 요약', summary_provider: 'llm' } },
+  }, true)
+  assert.deepEqual(selectAdviceResult(null, state).advice, [advice])
+})
+
+test('stream advice drops resolved and unsafe checks while a new result is pending', () => {
+  const breathing = { field: 'breathing', text: '호흡 상태 확인', examples: [] }
+  const location = { field: 'location', text: '위치 확인', examples: [] }
+  const current = { advice_status: 'pending', advice: [], state: {
+    fields: { breathing: { status: 'confirmed', value: 'present' } },
   } }
-  assert.equal(selectManualResult(null, state), current)
+  const state = { ...EMPTY_STREAM, transcriptSequence: 3, data: { rag: current }, lastAdvice: {
+    sequence: 2, items: [breathing, location],
+  } }
+  assert.deepEqual(selectAdviceResult(null, state).advice, [breathing, location])
   current.requires_immediate_operator_review = true
-  assert.equal(selectManualResult(null, state), current)
-})
-
-test('a report that breathing is present does not answer a source question about normal breathing', () => {
-  const question = { field: 'breathing', source, question: '호흡이 정상입니까?',
-    source_excerpt: '호흡이 정상입니까?' }
-  const fields = { breathing: { status: 'confirmed', value: 'present', evidence: '숨은 쉬어요' } }
-  const current = { questions: [question], state: { fields } }
-  const state = { ...EMPTY_STREAM, ragSequence: 3, data: {
-    rag: current, transcript: { text: '숨은 쉬어요' },
-  }, lastManual: {
-    sequence: 2, result: { questions: [], state: { fields } },
-  } }
-  assert.equal(selectManualResult(null, state).questions.length, 1)
+  assert.deepEqual(selectAdviceResult(null, state).advice, [location])
+  current.state.fields.location = { status: 'confirmed' }
+  assert.equal(selectAdviceResult(null, state), current)
 })
 
 test('retired acoustic data is never rendered', () => {
