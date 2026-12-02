@@ -332,10 +332,10 @@ function App({ onSignOut, operatorVoiceScope = 'local' } = {}) {
       </a>
       <div className="app-shell">
         <aside className="sidebar" aria-label="주 메뉴">
-          <a className="brand" href="#main-content" aria-label="119 신고접수 지원 홈">
+          <a className="brand" href="#main-content" aria-label="일링구 홈">
             <span className="brand-mark">119</span>
             <span>
-              신고접수 지원<small>OPERATIONS WORKSPACE</small>
+              일링구<small>신고접수 지원</small>
             </span>
           </a>
           <div className="workspace-label">
@@ -371,7 +371,7 @@ function App({ onSignOut, operatorVoiceScope = 'local' } = {}) {
           <header className="app-header">
             <div className="breadcrumb">
               <Icon name="headphones" size={16} />
-              <span>119 상황관리</span>
+              <span>일링구</span>
               <Icon name="chevron" size={12} />
               <strong>신고 분석</strong>
             </div>

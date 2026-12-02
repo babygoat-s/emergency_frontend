@@ -16,6 +16,33 @@ export const EMPTY_STREAM = {
   revisionSequence: 0,
 }
 
+function mergeTranscript(previous, incoming) {
+  const current = previous?.transcript
+  const transcript = incoming.transcript
+  const coverage = previous?.speakers?.processed_until
+  if (!current || !transcript || (current.revision || 0) !== (transcript.revision || 0) ||
+      !(coverage > (incoming.speakers?.processed_until ?? 0))) {
+    return { transcript, speakers: incoming.speakers }
+  }
+
+  // Delayed symptom or advice updates may carry an earlier speaker snapshot.
+  const key = (segment) => JSON.stringify([segment.start, segment.end, segment.text])
+  const priorSegments = new Map((current.segments || []).map((segment) => [key(segment), segment]))
+  return {
+    speakers: previous.speakers,
+    transcript: {
+      ...transcript,
+      diarization_available: current.diarization_available,
+      segments: (transcript.segments || []).map((segment) => {
+        const prior = priorSegments.get(key(segment))
+        return prior
+          ? { ...segment, speaker: prior.speaker, speaker_id: prior.speaker_id }
+          : segment
+      }),
+    },
+  }
+}
+
 // Audio, symptom and Gemini events can arrive out of order.
 export function mergeStreamEvent(previous, event, keepAdvice = false) {
   if (event.type !== 'update' || !event.data) return previous
@@ -52,7 +79,10 @@ export function mergeStreamEvent(previous, event, keepAdvice = false) {
   if (sequence >= previous.transcriptSequence) {
     next.processingLagSeconds = Math.max(0, event.processing_lag_seconds || 0)
     next.transcriptSequence = sequence
-    for (const key of ['transcript', 'speakers', 'warnings', 'is_demo']) next.data[key] = data[key]
+    Object.assign(next.data, mergeTranscript(previous.data, data), {
+      warnings: data.warnings,
+      is_demo: data.is_demo,
+    })
   }
   if ((stage === 'symptoms' || data.symptom_provider || data.symptoms?.length || data.analysis) && sequence >= previous.symptomSequence) {
     next.data.symptoms = data.symptoms

@@ -43,7 +43,8 @@ test('text results group up to two examples under each advice item and hide cita
     advice: [
       { field: 'location', text: '환자의 정확한 위치를 확인하세요.',
         examples: ['환자는 지금 어디에 계신가요?', '주소가 어떻게 되나요?', '세 번째 예시'] },
-      { field: 'symptom_onset', text: '증상 시작 시점을 확인하세요.', examples: [] },
+      { field: 'symptom_presence:laceration', text: '찢어진 상처가 있는지 확인하세요.',
+        examples: [], suspected_symptom: '열상' },
       { field: 'age', text: '세 번째 조언', examples: [] },
     ],
     questions: [{
@@ -67,10 +68,11 @@ test('text results group up to two examples under each advice item and hide cita
   assert.match(html, /환자가 두통과 구토를 호소합니다./)
   assert.doesNotMatch(html, /현재 의식 상태가 확인되지 않았습니다./)
   assert.doesNotMatch(html, /긴급도|LLM 검토 제안|상담 정보 확인 상태|원문 조건/)
-  assert.match(html, /환자의 정확한 위치를 확인하세요.<\/p><ul class="advice-examples"/)
+  assert.match(html, /환자의 정확한 위치를 확인하세요.<\/p><\/div><ul class="advice-examples"/)
   assert.match(html, /환자는 지금 어디에 계신가요/)
   assert.match(html, /주소가 어떻게 되나요/)
-  assert.match(html, /증상 시작 시점을 확인하세요.<\/p><\/li>/)
+  assert.match(html, /찢어진 상처가 있는지 확인하세요.<\/p><span class="advice-suspected-symptom">의심 증상: 열상<\/span><\/div><\/li>/)
+  assert.equal((html.match(/의심 증상:/g) || []).length, 1)
   assert.doesNotMatch(html, /119구급상황관리센터 상담 매뉴얼|PDF 13쪽|세 번째 예시|세 번째 조언/)
   assert.doesNotMatch(html, /href=|<iframe|<embed|<object|PRIVATE_QUESTION_ID|질문 ID|원문 번호|\.pdf/)
   assert.doesNotMatch(html, /오래된 첨부 매뉴얼|의료 전문가 검증 전/)
@@ -110,7 +112,7 @@ test('raw utterances never substitute for an LLM summary when the model is unava
   assert.equal(isResearchNotice('화자 모델 미연결'), false)
 })
 
-test('unavailable advice uses the centered error display', () => {
+test('unavailable advice uses the same placement as the empty symptom card', () => {
   const html = renderToStaticMarkup(createElement(Results, {
     result: {
       rag: { advice_status: 'unavailable', advice: [] },
@@ -118,7 +120,15 @@ test('unavailable advice uses the centered error display', () => {
     },
     streamState: EMPTY_STREAM, operation: 'idle',
   }))
-  assert.match(html, /class="manual-note advice-error" role="status">조언을 불러오지 못했습니다./)
+  assert.match(html, /class="symptom-section"><div class="empty-insight" role="status">[^]*?<p>조언을 불러오지 못했습니다./)
+})
+
+test('pending advice uses the same placement as the empty symptom card', () => {
+  const html = renderToStaticMarkup(createElement(Results, {
+    result: { transcript: { text: '신고 대화', provider: 'text' }, rag: { advice: [] } },
+    streamState: EMPTY_STREAM, operation: 'idle',
+  }))
+  assert.match(html, /class="symptom-section"><div class="empty-insight" role="status">[^]*?<p>상담 조언이 준비되면 여기에 표시됩니다./)
 })
 
 test('late RAG summaries cannot replace a newer conversation summary', () => {

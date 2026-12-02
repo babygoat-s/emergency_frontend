@@ -18,7 +18,7 @@ export default function ManualAdvice({ result, busy }) {
           <h3 id="advice-title">상담 조언</h3>
         </div>
       </div>
-      <div className="questions-body">
+      <div className={advice.length ? 'questions-body' : 'symptom-section'}>
         {result?.requires_immediate_operator_review && (
           <div className="manual-safety-alert" role="alert">
             <p>{result.message}</p>
@@ -31,7 +31,12 @@ export default function ManualAdvice({ result, busy }) {
           <ul className="advice-list">
             {advice.map((item) => (
               <li key={item.field}>
-                <p>{item.text}</p>
+                <div className="advice-heading">
+                  <p>{item.text}</p>
+                  {item.suspected_symptom && (
+                    <span className="advice-suspected-symptom">의심 증상: {item.suspected_symptom}</span>
+                  )}
+                </div>
                 {item.examples?.length > 0 && (
                   <ul className="advice-examples" aria-label="예시 질문">
                     {item.examples.slice(0, 2).map((example) => <li key={example}>{example}</li>)}
@@ -41,16 +46,14 @@ export default function ManualAdvice({ result, busy }) {
             ))}
           </ul>
         ) : (
-          <p
-            className={result?.advice_status === 'unavailable'
-              ? 'manual-note advice-error'
-              : 'manual-note'}
-            role="status"
-          >
-            {emptyMessages[result?.advice_status] || (busy
-              ? emptyMessages.pending
-              : '상담 조언이 준비되면 여기에 표시됩니다.')}
-          </p>
+          <div className="empty-insight" role="status">
+            <Icon name="list" size={18} />
+            <p>
+              {emptyMessages[result?.advice_status] || (busy
+                ? emptyMessages.pending
+                : '상담 조언이 준비되면 여기에 표시됩니다.')}
+            </p>
+          </div>
         )}
       </div>
     </section>

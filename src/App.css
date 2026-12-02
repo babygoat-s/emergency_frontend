@@ -1090,12 +1090,27 @@
   border-radius: 10px;
   padding: 12px 14px;
 }
-.advice-list > li > p {
+.advice-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+.advice-heading > p {
   margin: 0;
   font-size: 0.97rem;
   font-weight: 650;
   line-height: 1.55;
   overflow-wrap: anywhere;
+}
+.advice-suspected-symptom {
+  padding: 1px 7px;
+  border: 1px solid var(--warn-border);
+  border-radius: 6px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 0.75rem;
+  line-height: 1.5;
 }
 .advice-examples {
   display: grid;
@@ -1136,19 +1151,6 @@
 }
 .status-uncertain {
   color: var(--warn);
-}
-.manual-note {
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.9;
-  margin-top: 13px;
-}
-.advice-error {
-  display: grid;
-  min-height: 72px;
-  place-items: center;
-  margin: 0;
-  text-align: center;
 }
 .inline-note,
 .previous-result-note {

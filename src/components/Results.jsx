@@ -45,7 +45,7 @@ export default function Results({ result, streamState, operation, symptomCount =
 
   function downloadResult() {
     const text = [
-      '119 긴급 음성 분석 결과',
+      '일링구 분석 결과',
       data.is_demo ? '[고정 예시 결과]' : '',
       '\n[변환된 텍스트]',
       data.transcript.text,
@@ -71,7 +71,7 @@ export default function Results({ result, streamState, operation, symptomCount =
     const url = URL.createObjectURL(new Blob(['\uFEFF', text], { type: 'text/plain;charset=utf-8' }))
     const link = document.createElement('a')
     link.href = url
-    link.download = `119-분석결과${data.is_demo ? '-예시' : ''}.txt`
+    link.download = `일링구-분석결과${data.is_demo ? '-예시' : ''}.txt`
     link.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
@@ -173,6 +173,9 @@ export default function Results({ result, streamState, operation, symptomCount =
               {segments.length ? (
                 segments.map((segment, index) => {
                   const speaker = data.transcript.diarization_available ? segment.speaker : 'unknown'
+                  const coverage = data.speakers?.processed_until
+                  const speakerPending = busy && speaker === 'unknown' &&
+                    Number.isFinite(coverage) && segment.end > coverage + 0.01
                   return (
                     <article
                       className={`transcript-segment speaker-${speaker || 'unknown'}`}
@@ -184,7 +187,7 @@ export default function Results({ result, streamState, operation, symptomCount =
                       <div className="segment-content">
                         <div className="segment-heading">
                           <span className="speaker-label">
-                            {speakerLabels[speaker] || speakerLabels.unknown}
+                            {speakerPending ? '화자 분류 중' : (speakerLabels[speaker] || speakerLabels.unknown)}
                           </span>
                           <time className="segment-time">{formatTime(segment.start)}</time>
                         </div>
