@@ -26,7 +26,7 @@
 
 **실시간 녹음 → 상담원 음성 등록**에서 안내 문장 세 개를 읽고 **샘플 저장**을 누릅니다. 정상 저장된 샘플은 화자 모델을 지원하는 실시간 세션 시작 시 자동 적용됩니다. **음성 삭제**로 등록 샘플을 지울 수 있습니다. 사이트 주소가 바뀌면 새 주소에서 다시 등록합니다.
 
-백엔드는 VAD로 발화 구간을 찾고, Wav2Vec2 분류 점수와 등록 샘플의 특징 벡터 유사도를 이용해 화자 역할을 정합니다. Mission 2의 검증 정확도 91.66%는 사전에 분리한 발화의 이진 분류 결과입니다. [Mission 2의 모델 구조·비교 실험과 현재 서비스의 차이](https://github.com/babygoat-s/emergency_backend/blob/main/docs/IMPLEMENTATION_PRESENTATION.md#mission-2--화자-역할-분류)
+백엔드는 VAD로 발화 구간을 찾고, Wav2Vec2 분류 점수와 등록 샘플의 특징 벡터 유사도를 이용해 화자 역할을 정합니다. 검증 정확도 91.66%는 사전에 분리한 발화의 이진 분류 실험 결과입니다. [화자 역할 분류 모델과 현재 서비스의 차이](https://github.com/babygoat-s/emergency_backend/blob/main/docs/IMPLEMENTATION_PRESENTATION.md#화자-역할-분류)
 
 ## 로컬 실행
 
