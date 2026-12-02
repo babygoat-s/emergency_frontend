@@ -4,6 +4,7 @@ import { startRealtime } from './audio/realtime'
 import { EMPTY_STREAM, formatTime, mergeStreamEvent, validateFile } from './lib/results'
 import { RESEARCH_NOTICE } from './lib/manuals'
 import Icon from './components/Icon'
+import BrandLogo from './components/BrandLogo'
 import Results from './components/Results'
 import AudioPlayer from './components/AudioPlayer'
 import OperatorVoiceDialog from './components/OperatorVoiceDialog'
@@ -333,10 +334,7 @@ function App({ onSignOut, operatorVoiceScope = 'local' } = {}) {
       <div className="app-shell">
         <aside className="sidebar" aria-label="주 메뉴">
           <a className="brand" href="#main-content" aria-label="일링구 홈">
-            <span className="brand-mark">119</span>
-            <span>
-              일링구<small>신고접수 지원</small>
-            </span>
+            <BrandLogo decorative />
           </a>
           <div className="workspace-label">
             <span className="workspace-avatar">
@@ -370,8 +368,7 @@ function App({ onSignOut, operatorVoiceScope = 'local' } = {}) {
         <div className="workspace-shell">
           <header className="app-header">
             <div className="breadcrumb">
-              <Icon name="headphones" size={16} />
-              <span>일링구</span>
+              <BrandLogo />
               <Icon name="chevron" size={12} />
               <strong>신고 분석</strong>
             </div>

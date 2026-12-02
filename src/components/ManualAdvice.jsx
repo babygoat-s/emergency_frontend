@@ -19,14 +19,6 @@ export default function ManualAdvice({ result, busy }) {
         </div>
       </div>
       <div className={advice.length ? 'questions-body' : 'symptom-section'}>
-        {result?.requires_immediate_operator_review && (
-          <div className="manual-safety-alert" role="alert">
-            <p>{result.message}</p>
-            {(result.safety_alerts || []).map((item) => (
-              <blockquote key={item.text}>{item.text}</blockquote>
-            ))}
-          </div>
-        )}
         {advice.length ? (
           <ul className="advice-list">
             {advice.map((item) => (

@@ -79,6 +79,29 @@ test('text results group up to two examples under each advice item and hide cita
   assert.match(html, /화자 분류를 확인해 주세요./)
 })
 
+test('immediate review does not display manual warning text in the advice panel', () => {
+  const html = renderToStaticMarkup(createElement(Results, {
+    streamState: EMPTY_STREAM,
+    operation: 'idle',
+    result: {
+      transcript: { text: '환자 신고', provider: 'text' },
+      rag: {
+        advice_status: 'completed',
+        advice: [{ field: 'location', text: '환자의 위치를 확인하세요.', examples: [] }],
+        requires_immediate_operator_review: true,
+        message: '즉시 상담원 확인이 필요한 원문 위험 조건입니다.',
+        safety_alerts: [
+          { text: '심정지/호흡정지로 간주한다.', source },
+          { text: '수보 후 즉시 시작하는 것을 원칙으로 함', source },
+        ],
+      },
+    },
+  }))
+
+  assert.match(html, /환자의 위치를 확인하세요/)
+  assert.doesNotMatch(html, /원문 위험 조건|심정지\/호흡정지|수보 후 즉시/)
+})
+
 test('old manual notice occurs once at the bottom of the full page', () => {
   const previous = config.rag_enabled
   config.rag_enabled = true
