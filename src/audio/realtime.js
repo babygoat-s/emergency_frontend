@@ -78,13 +78,13 @@ export async function startRealtime({ language, signal, onEvent, onError, onLeve
       } })
     }
     assertActive()
-    await context.audioWorklet.addModule(new URL('./pcm-worklet.js', import.meta.url))
-    assertActive()
-
     socket = createRealtimeSocket()
-    await waitForRealtimeReady(socket, {
-      language, signal, operatorVoiceSample: sourceType === 'file' ? null : operatorVoiceSample,
-    })
+    await Promise.all([
+      waitForRealtimeReady(socket, {
+        language, signal, operatorVoiceSample: sourceType === 'file' ? null : operatorVoiceSample,
+      }),
+      context.audioWorklet.addModule(new URL('./pcm-worklet.js', import.meta.url)),
+    ])
     assertActive()
     socket.onclose = () => {
       if (!finished && !stopped) fail(new ApiError('음성 연결이 끊겼어요. 다시 녹음해 주세요.', 'WS_CLOSED'))

@@ -1078,70 +1078,36 @@
 .questions-body {
   padding: 15px 16px;
 }
-.question-list {
-  list-style: none;
-  padding: 0;
+.advice-list {
+  display: grid;
+  gap: 12px;
   margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.advice-list > li {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.advice-list > li > p {
+  margin: 0;
+  font-size: 0.97rem;
+  font-weight: 650;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.advice-examples {
   display: grid;
-  gap: 0;
-}
-.question-list li {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  border-top: 1px solid var(--border);
-  padding: 14px 0;
-  min-width: 0;
-}
-.question-list li:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-.question-list li:last-child {
-  padding-bottom: 0;
-}
-.question-list li > div {
-  min-width: 0;
-  flex: 1;
-}
-.question-number {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 23px;
-  height: 23px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface-3);
-  color: var(--text-2);
-  font-size: 12px;
-  border-radius: 4px;
-  font-variant-numeric: tabular-nums;
-}
-.question-list p {
-  color: var(--text-2);
-  font-size: 14px;
-  line-height: 1.9;
-}
-.question-reason,
-.question-list li > div > span:not(.manual-priority) {
-  display: block;
-  margin-top: 5px;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding-inline-start: 1.1em;
   color: var(--muted);
-  font-size: 13px;
-  line-height: 1.8;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
-.manual-priority {
-  display: block;
-  margin-bottom: 5px;
-  color: var(--text-2);
-  font-size: 12px;
-}
-.manual-message {
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.9;
-  margin-bottom: 14px;
-}
+
 .manual-safety-alert {
   color: var(--danger);
   background: var(--danger-soft);
@@ -1151,40 +1117,6 @@
   font-size: 13px;
   line-height: 1.85;
   margin-bottom: 15px;
-}
-.manual-citation {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  margin-top: 7px;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.8;
-  overflow-wrap: anywhere;
-}
-.manual-details {
-  border-top: 1px solid var(--border);
-  padding-top: 12px;
-  margin-top: 14px;
-  font-size: 13px;
-  line-height: 1.9;
-}
-.manual-details summary {
-  cursor: pointer;
-  color: var(--text-2);
-  font-size: 13px;
-}
-.manual-details summary::marker {
-  color: var(--subtle);
-}
-.manual-reference {
-  margin-top: 14px;
-  color: var(--text-2);
-}
-.manual-reference strong {
-  font-size: 13px;
-  color: var(--warn);
-  font-weight: 550;
 }
 .manual-questions blockquote {
   white-space: pre-wrap;
@@ -1210,6 +1142,13 @@
   font-size: 12px;
   line-height: 1.9;
   margin-top: 13px;
+}
+.advice-error {
+  display: grid;
+  min-height: 72px;
+  place-items: center;
+  margin: 0;
+  text-align: center;
 }
 .inline-note,
 .previous-result-note {
@@ -1947,12 +1886,6 @@
   .symptom-section,
 .questions-body {
     padding: 14px;
-  }
-  .question-list p {
-    font-size: 14px;
-  }
-  .manual-citation {
-    font-size: 12px;
   }
   .support-column {
     grid-template-columns: minmax(0, 1fr);

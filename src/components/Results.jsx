@@ -1,8 +1,8 @@
 import { useCallback, useLayoutEffect, useRef } from 'react'
 import Icon from './Icon'
-import ManualQuestions from './ManualQuestions'
-import { formatTime, selectQuestions, selectManualResult } from '../lib/results'
-import { formatManualSource, isResearchNotice, questionSources } from '../lib/manuals'
+import ManualAdvice from './ManualAdvice'
+import { formatTime, selectAdviceResult } from '../lib/results'
+import { isResearchNotice } from '../lib/manuals'
 
 const speakerLabels = { caller: '신고자', operator: '접수 담당자', unknown: '화자 미확인' }
 
@@ -16,7 +16,7 @@ export default function Results({ result, streamState, operation, symptomCount =
   const summary = data?.rag ? (ragSummary || previousSummary) : analysis?.summary
   const summaryUnavailable = ['unavailable', 'disabled'].includes(data?.rag?.summary_provider)
   const warnings = (data?.warnings || []).filter((warning) => !isResearchNotice(warning))
-  const manualResult = selectManualResult(result, streamState)
+  const adviceResult = selectAdviceResult(result, streamState, operation === 'finishing')
   const latestSpeechSequence = streamState.localQuestionSequence || streamState.transcriptSequence
   const stale = !result && streamState.analysisSequence < latestSpeechSequence && analysis
   const symptoms = data?.symptoms || analysis?.symptoms || []
@@ -35,7 +35,6 @@ export default function Results({ result, streamState, operation, symptomCount =
     const box = transcriptBox.current
     if (box && followTranscript.current) box.scrollTop = box.scrollHeight
   }, [data?.transcript?.text, segments.length, busy])
-  const { local, questions } = selectQuestions(result, streamState)
   let symptomStatus = '발화가 인식되면 증상을 분류합니다.'
   if (data?.transcript?.text)
     symptomStatus = busy ? '전사된 내용을 분류하고 있습니다.' : '증상 분류 결과를 확인해 주세요.'
@@ -55,17 +54,11 @@ export default function Results({ result, streamState, operation, symptomCount =
       ...(symptoms.length
         ? symptoms.map((item) => `- ${item.label}${item.evidence ? `: ${item.evidence}` : ''}`)
         : [symptomStatus]),
-      local ? '\n[기본 확인 질문]' : '\n[확인 질문]',
-      ...(!data.rag ? questions.map((item) => `- ${item.question} (${item.purpose})`) : []),
-      ...(data.rag
-        ? [
-            '\n[매뉴얼 근거 질문]',
-            ...manualResult.questions.map(
-              (item) =>
-                `- ${item.question}\n${item.reason}\n${questionSources(item).map(formatManualSource).join('\n')}`,
-            ),
-            data.rag.message,
-          ]
+      ...(adviceResult?.advice?.length
+        ? ['\n[상담 조언]', ...adviceResult.advice.flatMap((item) => [
+            '- ' + item.text,
+            ...(item.examples || []).map((example) => '  - ' + example),
+          ])]
         : []),
       stale ? '\n※ 상황 분석은 이전 음성 구간의 결과입니다.' : '',
       streamState.analysisError && !result ? `\n※ 상황 분석 오류: ${streamState.analysisError.message}` : '',
@@ -312,49 +305,7 @@ export default function Results({ result, streamState, operation, symptomCount =
             </section>
           )}
           <div className="card questions-card">
-            {data?.rag ? (
-              <ManualQuestions result={manualResult} />
-            ) : (
-              <section className="questions-section" aria-labelledby="questions-title">
-                <div className="panel-heading">
-                  <div className="section-title">
-                    <Icon name="list" size={17} />
-                    <h3 id="questions-title">{local ? '기본 확인 질문' : '후속 질문'}</h3>
-                  </div>
-                  {questions.length > 0 && <span className="count">{questions.length}</span>}
-                </div>
-                <div className="questions-body">
-                  {questions.length > 0 ? (
-                    <>
-                      <ol className="question-list">
-                        {questions.map((question, index) => (
-                          <li key={question.question}>
-                            <span className="question-number">{String(index + 1).padStart(2, '0')}</span>
-                            <div>
-                              <p>{question.question}</p>
-                              <span className="question-reason">{question.purpose}</span>
-                            </div>
-                          </li>
-                        ))}
-                      </ol>
-                      <p className="manual-note">
-                        {local
-                          ? '상황 분석을 기다리는 동안 사용할 수 있는 공통 질문입니다.'
-                          : '담당자 검토용 질문이며 공식 응급 매뉴얼 근거를 확인해 주세요.'}
-                      </p>
-                    </>
-                  ) : (
-                    <div className="empty-insight">
-                      <Icon name="list" size={18} />
-                      <div>
-                        <strong>{busy ? '확인 질문을 준비하고 있습니다' : '후속 질문 대기'}</strong>
-                        <p>상담 내용과 확인된 상태를 바탕으로 질문을 표시합니다.</p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </section>
-            )}
+            <ManualAdvice result={adviceResult} busy={busy} />
           </div>
         </div>
       </div>

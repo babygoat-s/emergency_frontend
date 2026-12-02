@@ -246,7 +246,9 @@ function App({ onSignOut, operatorVoiceScope = 'local' } = {}) {
           setDuration((blob.size - 44) / 32000)
         },
         onSourceEnded: () => {
-          if (operationRef.current === current) setOperation('finishing')
+          if (operationRef.current !== current) return
+          current.stopping = true
+          setOperation('finishing')
         },
         signal: controller.signal,
         onLevel: (value) => {
@@ -256,7 +258,10 @@ function App({ onSignOut, operatorVoiceScope = 'local' } = {}) {
           if (operationRef.current !== current) return
           if (event.type === 'reviewing') setReviewingAudio(true)
           if (event.type === 'update') setReviewingAudio(false)
-          if (event.type === 'update') setStreamState((previous) => mergeStreamEvent(previous, event))
+          if (event.type === 'update') {
+            const keepAdvice = current.stopping
+            setStreamState((previous) => mergeStreamEvent(previous, event, keepAdvice))
+          }
           if (event.type === 'finished') {
             operationRef.current = null
             setOperation('idle')
@@ -729,7 +734,7 @@ function App({ onSignOut, operatorVoiceScope = 'local' } = {}) {
                   <div>
                     <span>03</span>
                     <p>
-                      <strong>후속 질문 검토</strong>추천 질문과 매뉴얼 근거를 확인합니다.
+                      <strong>상담 조언 확인</strong>지금 확인할 내용과 예시 질문을 확인합니다.
                     </p>
                   </div>
                 </div>

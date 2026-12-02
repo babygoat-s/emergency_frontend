@@ -11,19 +11,20 @@ export const EMPTY_STREAM = {
   symptomError: null,
   analysisError: null,
   lastSummary: null,
-  lastManual: null,
+  lastAdvice: null,
   processingLagSeconds: 0,
   revisionSequence: 0,
 }
 
 // Audio, symptom and Gemini events can arrive out of order.
-export function mergeStreamEvent(previous, event) {
+export function mergeStreamEvent(previous, event, keepAdvice = false) {
   if (event.type !== 'update' || !event.data) return previous
   const { sequence, stage, data } = event
   const next = { ...previous, data: { ...(previous.data || data) } }
   if ((data.transcript?.revision || 0) > (previous.data?.transcript?.revision || 0)) {
     next.revisionSequence = sequence
-    next.lastSummary = next.lastManual = null
+    next.lastSummary = null
+    if (!keepAdvice) next.lastAdvice = null
     next.data.analysis = null
     next.data.symptoms = []
     next.data.symptom_provider = null
@@ -39,9 +40,9 @@ export function mergeStreamEvent(previous, event) {
       sequence >= (previous.lastSummary?.sequence || 0)) {
     next.lastSummary = { text: data.rag.summary, sequence }
   }
-  if (data.rag?.summary_provider === 'llm' &&
-      sequence >= (previous.lastManual?.sequence || 0)) {
-    next.lastManual = { result: data.rag, sequence }
+  if ((data.rag?.advice_status === 'completed' || data.rag?.advice?.length) &&
+      sequence >= (next.lastAdvice?.sequence || 0)) {
+    next.lastAdvice = { items: data.rag.advice || [], sequence }
   }
   if (data.rag && sequence >= (previous.ragSequence || 0)) {
     next.data.rag = data.rag
@@ -87,35 +88,25 @@ export function selectQuestions(result, streamState) {
   return { local, questions: (local ? data.local_questions : data?.analysis?.recommended_questions) || [] }
 }
 
-export function selectManualResult(result, streamState) {
+export function selectAdviceResult(result, streamState, finishing = false) {
   const current = (result || streamState.data)?.rag
-  const last = streamState.lastManual
-  if (result || !current || !last || last.sequence >= streamState.ragSequence ||
-      current.requires_immediate_operator_review) return current
-  const latestFields = current.state?.fields || {}
-  const olderFields = last.result.state?.fields || {}
-  const changed = Object.entries(olderFields).some(([field, fact]) =>
-    field !== 'chief_complaint' &&
-    fact.status === 'confirmed' && latestFields[field]?.status === 'confirmed' &&
-    fact.value !== latestFields[field].value)
-  if (changed) return current
-  const utterances = streamState.data?.transcript?.text || ''
-  const previous = new Map((last.result.questions || []).map(q => [q.source.question_id, q]))
-  let reused = false
-  const questions = current.questions.filter(q => {
-    const fact = olderFields[q.field]
-    const breathingNeedsDetail = q.field === 'breathing' && fact?.value === 'present' &&
-      /정상/.test(q.source_excerpt || q.question)
-    return !(latestFields[q.field]?.status !== 'uncertain' && fact?.status === 'confirmed' &&
-      !breathingNeedsDetail && fact.evidence && utterances.includes(fact.evidence))
-  }).map(q => {
-    const earlier = previous.get(q.source.question_id)
-    if (!earlier || earlier.selection_origin !== 'llm_rewrite' ||
-        latestFields[q.field]?.status === 'confirmed') return q
-    reused = true
-    return earlier
+  const last = streamState.lastAdvice
+  if (!result && finishing && last && current?.advice_status !== 'completed') {
+    return { ...current, advice_status: 'completed', advice: last.items }
+  }
+  const stillCurrent = current?.advice_status === 'unavailable' && last?.sequence === streamState.ragSequence
+  if (result || !current || current.advice?.length ||
+      (current.advice_status !== 'pending' && !stillCurrent) || !last ||
+      streamState.transcriptSequence - last.sequence > 2) return current
+  const fields = current.state?.fields || {}
+  const advice = last.items.filter((item) => {
+    if (current.requires_immediate_operator_review && !['location', 'callback'].includes(item.field))
+      return false
+    const fact = fields[item.field]
+    if (fact?.status !== 'confirmed') return true
+    return ['consciousness', 'breathing'].includes(item.field) && fact.value === 'present'
   })
-  return { ...current, questions, using_previous_llm_questions: reused }
+  return advice.length ? { ...current, advice } : current
 }
 
 export function formatTime(seconds = 0) {
