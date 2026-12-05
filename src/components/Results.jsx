@@ -308,7 +308,7 @@ export default function Results({ result, streamState, operation, symptomCount =
             </section>
           )}
           <div className="card questions-card">
-            <ManualAdvice result={adviceResult} busy={busy} />
+            <ManualAdvice result={adviceResult} busy={busy} symptoms={symptoms} />
           </div>
         </div>
       </div>

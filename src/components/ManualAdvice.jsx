@@ -7,8 +7,9 @@ const emptyMessages = {
   completed: '지금 추가로 확인할 조언이 없습니다.',
 }
 
-export default function ManualAdvice({ result, busy }) {
-  const advice = (result?.advice || []).slice(0, 2)
+export default function ManualAdvice({ result, busy, symptoms }) {
+  const classified = new Set(symptoms.map(({ code }) => `symptom_presence:${code}`))
+  const advice = (result?.advice || []).filter(({ field }) => !classified.has(field)).slice(0, 2)
 
   return (
     <section className="questions-section manual-questions" aria-labelledby="advice-title">

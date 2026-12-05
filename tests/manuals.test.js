@@ -79,6 +79,26 @@ test('text results group up to two examples under each advice item and hide cita
   assert.match(html, /화자 분류를 확인해 주세요./)
 })
 
+test('late symptom classification hides matching estimated advice and keeps other advice', () => {
+  const transcript = { text: '가상 신고', provider: 'test' }
+  const rag = { advice_status: 'completed', advice: [
+    { field: 'symptom_presence:headache', text: '두통이 있는지 확인하세요.', suspected_symptom: '두통' },
+    { field: 'symptom_detail:headache', text: '두통이 언제 시작됐는지 확인하세요.' },
+    { field: 'symptom_presence:dizziness', text: '어지럼이 있는지 확인하세요.', suspected_symptom: '어지러움' },
+  ] }
+  const initial = mergeStreamEvent(EMPTY_STREAM, {
+    type: 'update', stage: 'analysis', sequence: 1, data: { transcript, rag },
+  })
+  const streamState = mergeStreamEvent(initial, {
+    type: 'update', stage: 'symptoms', sequence: 1,
+    data: { transcript, symptom_provider: 'test', symptoms: [{ code: 'headache', label: '두통' }] },
+  })
+  const html = renderToStaticMarkup(createElement(Results, { streamState, operation: 'recording' }))
+  assert.doesNotMatch(html, /두통이 있는지 확인하세요/)
+  assert.match(html, /두통이 언제 시작됐는지 확인하세요/)
+  assert.match(html, /어지럼이 있는지 확인하세요/)
+})
+
 test('immediate review does not display manual warning text in the advice panel', () => {
   const html = renderToStaticMarkup(createElement(Results, {
     streamState: EMPTY_STREAM,
